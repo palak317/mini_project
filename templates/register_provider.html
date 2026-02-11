@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Neary | Provider Registration</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/auth.css') }}">
+</head>
+<body>
+    <div class="smoke-canvas"></div>
+
+    <div class="auth-container">
+        <div class="tabs-header">
+            <div class="step-pill active" id="tab1">Profile</div>
+            <div class="step-pill" id="tab2">Docs Upload</div>
+            <div class="step-pill" id="tab3">Verification</div>
+        </div>
+
+        <div id="profileSection">
+
+            <div id="profilePage1">
+                <div class="input-row">
+                    <input type="text" id="firstName" placeholder="First Name" class="flex-1">
+                    <input type="text" id="middleName" placeholder="Middle Name" class="flex-1">
+                    <input type="text" id="lastName" placeholder="Last Name" class="flex-1">
+                </div>
+
+                <div class="input-row">
+                    <div class="prefix">+91</div>
+                    <input type="text" id="phone" placeholder="Phone No." class="flex-1">
+                    <button class="btn-otp" onclick="getOTP('whatsapp')">GET OTP</button>
+                </div>
+                <input type="text" id="phoneOTP" placeholder="Enter Phone OTP" class="otp-box" onkeyup="verifyOTPEntry('whatsapp', this)">
+
+                <div class="input-row">
+                    <input type="email" id="gmail" placeholder="Gmail" class="flex-1">
+                    <button class="btn-otp" onclick="getOTP('gmail')">GET OTP</button>
+                </div>
+                <input type="text" id="gmailOTP" placeholder="Enter Gmail OTP" class="otp-box" onkeyup="verifyOTPEntry('gmail', this)">
+
+                <button class="btn-main" onclick="nextProfilePage(2)" style="margin-top: 20px;">NEXT: INTERESTS & ADDRESS</button>
+            </div>
+
+            <div id="profilePage2" style="display:none;">
+                <div class="interest-container">
+                    <p class="section-label">INTERESTED IN (Select Multiple)</p>
+                    <div class="interest-grid">
+                        <label class="chip"><input type="checkbox" name="interest" value="guide"><span>Guide</span></label>
+                        <label class="chip"><input type="checkbox" name="interest" value="errand"><span>Errand</span></label>
+                        <label class="chip"><input type="checkbox" name="interest" value="queue"><span>Waiting in Queue</span></label>
+                        <label class="chip"><input type="checkbox" name="interest" value="labour"><span>Manual Labour</span></label>
+                    </div>
+                </div>
+
+                <div class="input-row">
+                    <input type="text" placeholder="Address" class="flex-1" id="addrField">
+                    <button class="btn-white" id="locBtn">CURRENT LOCATION</button>
+                </div>
+
+                <div style="display:flex; gap:10px; margin-top:20px;">
+                    <button class="btn-white flex-1" onclick="nextProfilePage(1)">BACK</button>
+                    <button class="btn-main flex-1" onclick="showTab(2)">NEXT: UPLOAD DOCS</button>
+                </div>
+            </div>
+        </div>
+
+        <div id="docsSection" style="display:none;">
+            <div class="upload-container">
+                <button class="btn-large" id="openCamBtn">TAKE PHOTO</button>
+                <div id="camPreview" style="display:none; margin-top:10px;">
+                    <video id="video" width="100%" autoplay style="border-radius: 15px; border: 1px solid var(--deep-orange);"></video>
+                    <button class="btn-main" id="snapBtn" style="margin-top:10px;">CLICK PHOTO</button>
+                    <canvas id="canvas" style="display:none;"></canvas>
+                    <img id="photoResult" style="display:none; width:100%; border-radius: 15px; border: 1px solid #4caf50;">
+                    <button class="btn-white" id="confirmPhotoBtn" style="display:none; margin-top:10px; width:100%;">OK, UPLOAD THIS</button>
+                </div>
+
+                <div style="margin-top:20px;">
+                    <label class="btn-large" for="aadhaarInput" style="display:block; text-align:center; cursor:pointer;">
+                        UPLOAD AADHAAR CARD
+                    </label>
+                    <input type="file" id="aadhaarInput" style="display:none;" onchange="validateAadhaarSize(this)">
+                    <p id="aadhaarName" style="font-size: 0.85rem; color: #ff9100; text-align:center; margin-top:5px;"></p>
+                </div>
+
+                <div id="uploadStatus" class="status-msg"></div>
+
+                <button class="btn-main" style="margin-top:30px;" onclick="uploadFullData()">REGISTER MY ACCOUNT</button>
+            </div>
+        </div>
+
+        <div id="verifySection" style="display:none; text-align:center;">
+            <h2 class="neon-orange">WILL BE VERIFIED BY ADMIN</h2>
+            <p>Documents are being processed for Mumbai region.</p>
+        </div>
+    </div>
+
+    <script src="{{ url_for('static', filename='js/auth.js') }}"></script>
+    <script>
+        // Internal page switcher for Profile
+        function nextProfilePage(num) {
+            document.getElementById('profilePage1').style.display = (num === 1) ? 'block' : 'none';
+            document.getElementById('profilePage2').style.display = (num === 2) ? 'block' : 'none';
+        }
+
+        // Helper to show selected Aadhaar filename with 50KB check
+        function validateAadhaarSize(input) {
+            const file = input.files[0];
+            if (file && file.size > 50 * 1024) {
+                alert("File too large! Must be under 50 KB.");
+                input.value = "";
+                document.getElementById('aadhaarName').innerText = "";
+                return;
+            }
+            document.getElementById('aadhaarName').innerText = "Selected: " + (file ? file.name : "");
+        }
+    </script>
+</body>
+</html>

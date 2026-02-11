@@ -1,0 +1,571 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>NEARY.OS // PROVIDER_TERMINAL</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        :root {
+            --neon-orange: #ff6b00;
+            --deep-void: #020202;
+            --glass-stroke: rgba(255, 107, 0, 0.15);
+            --glass-fill: rgba(8, 8, 10, 0.95);
+            --font-simple: Arial, Helvetica, sans-serif;
+        }
+
+        body {
+            background-color: var(--deep-void);
+            color: #ffffff;
+            font-family: var(--font-simple);
+            margin: 0;
+            height: 100vh;
+            overflow: hidden;
+            background-image:
+                linear-gradient(rgba(255, 107, 0, 0.01) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(255, 107, 0, 0.01) 1px, transparent 1px);
+            background-size: 60px 60px;
+        }
+
+        .nexus-panel {
+            background: var(--glass-fill);
+            backdrop-filter: blur(30px);
+            border: 1px solid var(--glass-stroke);
+            border-radius: 24px;
+        }
+
+        /* Sidebar Sections */
+        .sidebar-section {
+            background: rgba(255, 255, 255, 0.02);
+            border: 1px solid rgba(255, 255, 255, 0.05);
+            border-radius: 20px;
+            padding: 1.25rem;
+            margin-bottom: 1rem;
+            transition: 0.3s;
+        }
+
+        /* Status Controls */
+        .status-btn {
+            background: rgba(255, 255, 255, 0.05);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            color: #fff;
+            padding: 12px;
+            border-radius: 14px;
+            font-size: 0.7rem;
+            text-transform: uppercase;
+            font-weight: 800;
+            letter-spacing: 1px;
+            transition: 0.3s;
+            flex: 1;
+        }
+        .status-btn.active {
+            background: var(--neon-orange);
+            color: black;
+            border-color: transparent;
+            box-shadow: 0 0 20px rgba(255, 107, 0, 0.2);
+        }
+
+        .otp-input-large {
+            background: #000;
+            border: 2px solid var(--neon-orange);
+            color: white;
+            font-size: 2rem;
+            font-weight: 900;
+            text-align: center;
+            padding: 1rem;
+            border-radius: 16px;
+            width: 100%;
+            letter-spacing: 10px;
+            outline: none;
+            margin: 1.5rem 0;
+        }
+
+        .timer-display {
+            font-size: 4rem;
+            font-weight: 900;
+            color: #fff;
+            text-shadow: 0 0 30px rgba(255, 107, 0, 0.4);
+            font-family: monospace;
+        }
+
+        /* Service Tiles */
+        .service-tile {
+            background: rgba(255, 255, 255, 0.02);
+            border: 1px solid rgba(255, 255, 255, 0.05);
+            padding: 2.5rem 1.5rem;
+            border-radius: 20px;
+            cursor: pointer;
+            transition: 0.3s ease;
+            text-align: center;
+            font-weight: 800;
+            text-transform: uppercase;
+            font-size: 0.85rem;
+            letter-spacing: 2px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        .service-tile.active {
+            border-color: var(--neon-orange);
+            background: rgba(255, 107, 0, 0.1);
+            color: var(--neon-orange);
+        }
+
+        /* Tactical Chat Styles */
+        #chat-messages {
+            height: 350px;
+            overflow-y: auto;
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+            padding: 15px;
+            background: rgba(0, 0, 0, 0.3);
+            border-radius: 16px;
+            margin-bottom: 1rem;
+        }
+
+        .msg-bubble {
+            max-width: 80%;
+            padding: 10px 14px;
+            border-radius: 18px;
+            font-size: 0.85rem;
+            line-height: 1.4;
+        }
+
+        .msg-provider {
+            align-self: flex-end;
+            background: var(--neon-orange);
+            color: black;
+            font-weight: bold;
+            border-bottom-right-radius: 4px;
+        }
+
+        .msg-user {
+            align-self: flex-start;
+            background: rgba(255, 255, 255, 0.05);
+            color: white;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-bottom-left-radius: 4px;
+        }
+
+        .nav-icon {
+            width: 42px;
+            height: 42px;
+            border-radius: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: rgba(255, 255, 255, 0.05);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            cursor: pointer;
+            transition: 0.3s;
+            color: rgba(255,255,255,0.5);
+        }
+
+        .nav-icon:hover {
+            border-color: var(--neon-orange);
+            color: var(--neon-orange);
+            background: rgba(255, 107, 0, 0.05);
+        }
+
+        .reload-btn.spinning { animation: spin 1s infinite linear; }
+        @keyframes spin { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
+
+        ::-webkit-scrollbar { width: 4px; }
+        ::-webkit-scrollbar-thumb { background: var(--neon-orange); border-radius: 10px; }
+
+        .fade-in { animation: fadeIn 0.5s ease forwards; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+    </style>
+</head>
+<body class="flex flex-col p-6 gap-6">
+
+    <!-- HEADER -->
+    <header class="nexus-panel p-4 flex items-center justify-between gap-6">
+        <div class="flex items-center gap-4 px-2">
+            <span class="text-xl font-black tracking-tighter">PROVIDER.OS</span>
+        </div>
+
+        <div class="flex items-center gap-4">
+            <div class="text-right mr-4">
+                <p class="text-[9px] opacity-40 uppercase font-bold tracking-widest">Revenue</p>
+                <p class="text-xl font-black text-orange-500">₹4,500</p>
+            </div>
+
+            <!-- CHAT ICON (LEFT OF PROFILE) -->
+            <div id="header-chat-btn" onclick="openChat()" class="nav-icon" title="Tactical Comms">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 10h.01M12 10h.01M16 10h.01M21 12c0 4.418-4.03 8-9 8a9.863 9.863 0 01-4.255-.949L3 20l1.395-3.72C3.512 15.042 3 13.574 3 12c0-4.418 4.03-8 9-8s9 3.582 9 8z"></path></svg>
+            </div>
+
+            <!-- PROFILE ICON -->
+            <div onclick="openProfileModal()" class="nav-icon" title="Node Identity">
+                <svg class="w-5 h-5" fill="currentColor" viewBox="0 0 20 20"><path d="M10 9a3 3 0 100-6 3 3 0 000 6zm-7 9a7 7 0 1114 0H3z"></path></svg>
+            </div>
+
+            <button class="bg-red-500 text-white px-6 py-2.5 rounded-xl font-black text-xs uppercase shadow-lg shadow-red-500/20 ml-2">SOS</button>
+        </div>
+    </header>
+
+    <main class="flex-1 grid grid-cols-12 gap-6 min-h-0">
+
+        <!-- SIDEBAR: QUEUE & DEPLOYMENTS -->
+        <div class="col-span-4 flex flex-col gap-6 overflow-hidden">
+            <section class="nexus-panel flex-1 flex flex-col p-6 overflow-hidden">
+                <div class="flex justify-between items-center mb-6">
+                    <h2 class="text-xs font-bold uppercase tracking-[4px] opacity-30">Tactical Queue</h2>
+                    <button id="refresh-btn" onclick="fetchGrid()" class="nav-icon !w-8 !h-8"><svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"></path></svg></button>
+                </div>
+                <div id="upcoming-list" class="space-y-3 overflow-y-auto pr-2">
+                    <p class="text-center opacity-20 text-[9px] py-10 uppercase">Buffer Empty</p>
+                </div>
+
+                <div class="h-px bg-white/5 my-6"></div>
+
+                <h2 class="text-xs font-bold uppercase tracking-[4px] opacity-30 mb-4">Active Deployments</h2>
+                <div id="active-list" class="space-y-3 overflow-y-auto pr-2">
+                    <p class="text-center opacity-20 text-[9px] py-10 uppercase">No active missions</p>
+                </div>
+            </section>
+        </div>
+
+        <!-- MAIN PANEL: OPERATION CONTROL / CONFIG -->
+        <div class="col-span-8 nexus-panel p-10 flex flex-col overflow-y-auto" id="main-interface">
+            <!-- DEFAULT VIEW: PROTOCOL CONFIG -->
+            <div id="config-view">
+                <div class="text-center mb-12">
+                    <h2 class="text-2xl font-black uppercase tracking-tighter">Protocol Configuration</h2>
+                    <p class="text-[10px] opacity-30 uppercase tracking-[6px] mt-3">Toggle service capabilities to match sector requests</p>
+                </div>
+                <div class="grid grid-cols-2 gap-6 content-center mb-12" id="interests-grid">
+                    <div class="service-tile" data-value="guide">Guide</div>
+                    <div class="service-tile" data-value="errands">Errands</div>
+                    <div class="service-tile" data-value="queue">Waiting in Queue</div>
+                    <div class="service-tile" data-value="labour">Manual Labour</div>
+                </div>
+                <button id="sync-btn" onclick="updateInterests()" class="w-full py-4 bg-white text-black font-black uppercase tracking-[3px] rounded-2xl hover:bg-orange-500 hover:text-white transition-all duration-500 text-sm">Make Changes</button>
+            </div>
+
+            <!-- MISSION CONTROL VIEW (HIDDEN BY DEFAULT) -->
+            <div id="mission-control" class="hidden h-full flex flex-col">
+                <!-- Content injected via viewMission() -->
+            </div>
+        </div>
+    </main>
+
+    <!-- TACTICAL CHAT MODAL -->
+    <div id="chat-modal" class="fixed inset-0 hidden items-center justify-center z-[3000] p-6 bg-black/80 backdrop-blur-md">
+        <div class="nexus-panel w-full max-w-lg p-10 rounded-[40px]">
+            <div class="flex justify-between items-center mb-6">
+                <h2 class="text-2xl font-black uppercase">Tactical_Comms</h2>
+                <button onclick="closeChat()" class="text-xs opacity-50 hover:opacity-100 uppercase">Minimize</button>
+            </div>
+
+            <div id="chat-messages">
+                <!-- Messages load here -->
+            </div>
+
+            <div class="flex gap-3">
+                <input type="text" id="chat-input" class="bg-white/5 border border-white/10 rounded-xl px-4 py-3 flex-1 text-white outline-none focus:border-orange-500" placeholder="Transmit data...">
+                <button onclick="sendChatMessage()" class="bg-orange-500 text-black px-6 py-2 rounded-xl font-bold uppercase text-xs">Send</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- PROFILE MODAL (EXTRACTS FROM DB) -->
+    <div id="profile-modal" class="fixed inset-0 hidden items-center justify-center z-[2000] p-6 bg-black/80 backdrop-blur-md">
+        <div class="nexus-panel w-full max-w-md p-10 rounded-[40px]">
+            <h2 class="text-2xl font-black uppercase mb-8">Node_Identity</h2>
+            <div id="profile-content" class="space-y-4 text-sm">
+                <div class="flex justify-between border-b border-white/5 pb-2">
+                    <span class="opacity-40 uppercase text-[10px] font-bold tracking-widest">Identity</span>
+                    <span id="prof-name" class="text-white font-bold uppercase">--</span>
+                </div>
+                <div class="flex justify-between border-b border-white/5 pb-2">
+                    <span class="opacity-40 uppercase text-[10px] font-bold tracking-widest">Gmail</span>
+                    <span id="prof-email" class="text-orange-500 font-bold">--</span>
+                </div>
+                <div class="flex justify-between border-b border-white/5 pb-2">
+                    <span class="opacity-40 uppercase text-[10px] font-bold tracking-widest">Status</span>
+                    <span id="prof-status" class="text-emerald-500 font-bold uppercase">--</span>
+                </div>
+            </div>
+            <button onclick="closeProfileModal()" class="init-btn w-full mt-10">Close Terminal</button>
+        </div>
+    </div>
+
+    <script>
+        const API_BASE = window.location.origin + "/api";
+        let providerData = null;
+        let selectedMissionId = null;
+        let chatInterval = null;
+
+        async function initTerminal() {
+            try {
+                // Fetch Profile from service_providers table
+                const res = await fetch(`${API_BASE}/provider/profile`);
+                const data = await res.json();
+                if (data.status === 'success') {
+                    providerData = data.provider;
+                    document.getElementById('prof-name').innerText = providerData.name;
+                    document.getElementById('prof-email').innerText = providerData.email;
+                    document.getElementById('prof-status').innerText = providerData.status;
+                    syncInterestsUI();
+                    fetchGrid();
+                }
+            } catch (e) { console.error("Uplink Offline"); }
+        }
+
+        async function fetchGrid() {
+            const refreshBtn = document.getElementById('refresh-btn');
+            if (refreshBtn) refreshBtn.classList.add('spinning');
+
+            try {
+                const res = await fetch(`${API_BASE}/provider/upcoming`);
+                if (!res.ok) throw new Error("API_ERROR");
+
+                const all = await res.json();
+                const upcoming = all.filter(b => b.status === 'pending');
+                const active = all.filter(b => b.status !== 'pending' && b.status !== 'completed');
+
+                document.getElementById('upcoming-list').innerHTML = upcoming.map(b => `
+                    <div class="sidebar-section fade-in">
+                        <div class="flex justify-between items-start mb-3">
+                            <span class="text-xs font-bold uppercase text-white">${b.user_name}</span>
+                            <span class="text-xs font-black text-orange-500">₹${b.total}</span>
+                        </div>
+                        <p class="text-[9px] opacity-40 uppercase mb-4">${b.service} Requested</p>
+                        <button onclick="acceptMission(${b.id})" class="init-btn w-full py-2 text-[9px]">Accept Link</button>
+                    </div>
+                `).join('') || '<p class="text-center opacity-20 text-[9px] py-10 uppercase">Buffer Empty</p>';
+
+                document.getElementById('active-list').innerHTML = active.map(b => `
+                    <div class="sidebar-section border-orange-500/30 bg-orange-500/5 fade-in">
+                        <div class="flex justify-between items-center mb-3">
+                            <span class="text-xs font-bold uppercase text-white">${b.user_name}</span>
+                            <span class="text-[8px] px-2 py-0.5 bg-orange-500 text-black font-black rounded uppercase">${b.status.replace('_', ' ')}</span>
+                        </div>
+                        <button onclick="viewMission(${b.id})" class="w-full bg-white/10 py-2 rounded-lg text-[9px] font-black uppercase hover:bg-white/20">Open Control</button>
+                    </div>
+                `).join('') || '<p class="text-center opacity-20 text-[9px] py-10 uppercase">No active missions</p>';
+
+                if (selectedMissionId) {
+                    const m = all.find(x => x.id === selectedMissionId);
+                    if (m && m.status !== 'completed') updateMissionView(m);
+                    else resetMainPanel();
+                }
+            } catch (e) {
+                console.error("Sync Error");
+            } finally {
+                if (refreshBtn) setTimeout(() => refreshBtn.classList.remove('spinning'), 600);
+            }
+        }
+
+        async function acceptMission(id) {
+            const res = await fetch(`${API_BASE}/provider/booking_action`, {
+                method: 'POST',
+                headers: {'Content-Type': 'application/json'},
+                body: JSON.stringify({ booking_id: id, action: 'accept' })
+            });
+            if(res.ok) fetchGrid();
+        }
+
+        async function viewMission(id) {
+            selectedMissionId = id;
+            const res = await fetch(`${API_BASE}/provider/upcoming`);
+            const missions = await res.json();
+            const m = missions.find(x => x.id === id);
+
+            if(!m) { resetMainPanel(); return; }
+            updateMissionView(m);
+        }
+
+        function updateMissionView(m) {
+            document.getElementById('config-view').classList.add('hidden');
+            const control = document.getElementById('mission-control');
+            control.classList.remove('hidden');
+
+            control.innerHTML = `
+                <div class="flex justify-between items-start mb-12">
+                    <div>
+                        <h2 class="text-3xl font-black uppercase tracking-tight">${m.service} LINK ACTIVE</h2>
+                        <p class="text-[10px] opacity-30 uppercase tracking-[4px] mt-2">Specialist Assigned: ${providerData.name}</p>
+                    </div>
+                    <div class="flex gap-3">
+                        <button onclick="openChat()" class="bg-blue-600 text-white px-4 py-2 rounded-xl text-[10px] font-black uppercase hover:bg-blue-500 transition">Launch Tactical Comms</button>
+                        <button onclick="resetMainPanel()" class="text-[10px] opacity-40 hover:opacity-100 uppercase font-bold">Minimize</button>
+                    </div>
+                </div>
+
+                <div class="flex gap-4 mb-10">
+                    <button onclick="setStatus(${m.id}, 'on_the_way')" class="status-btn ${m.status === 'on_the_way' ? 'active' : ''}">On the Way</button>
+                    <button onclick="setStatus(${m.id}, 'arrived')" class="status-btn ${m.status === 'arrived' ? 'active' : ''}">Arrived</button>
+                    <button class="status-btn ${m.status === 'in_progress' ? 'active' : ''}" disabled>In Progress</button>
+                    <button class="status-btn" disabled>Finished</button>
+                </div>
+
+                <div class="flex-1 flex flex-col items-center justify-center">
+                    ${m.status === 'arrived' ? `
+                        <div class="nexus-panel p-10 w-full max-w-md text-center fade-in">
+                            <span class="text-orange-500 font-black text-xs uppercase tracking-widest">Initialization Required</span>
+                            <input type="text" id="otp-start" class="otp-input-large" placeholder="0000" maxlength="4">
+                            <button onclick="verifyOtp(${m.id}, 'start')" class="init-btn w-full py-4 text-sm">Verify Start OTP</button>
+                        </div>
+                    ` : ''}
+
+                    ${m.status === 'in_progress' ? `
+                        <div class="text-center fade-in w-full">
+                            <div class="timer-display mb-10" id="mission-timer">--:--</div>
+                            <div class="nexus-panel p-10 w-full max-w-md mx-auto text-center">
+                                <span class="text-red-500 font-black text-xs uppercase tracking-widest">Termination Protocol</span>
+                                <input type="text" id="otp-end" class="otp-input-large" placeholder="0000" maxlength="4">
+                                <button onclick="verifyOtp(${m.id}, 'end')" class="init-btn bg-red-500 text-white w-full py-4 text-sm">Finalize Mission</button>
+                            </div>
+                        </div>
+                    ` : ''}
+
+                    ${['accepted', 'on_the_way'].includes(m.status) ? `
+                        <div class="opacity-30 text-center">
+                            <svg class="w-20 h-20 mx-auto mb-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
+                            <p class="uppercase font-bold tracking-widest text-sm">Proceed to client site to start mission</p>
+                        </div>
+                    ` : ''}
+                </div>
+            `;
+
+            if(m.status === 'in_progress' && m.start_time) startLocalTimer(m.start_time, m.hours);
+        }
+
+        // --- TACTICAL CHAT LOGIC ---
+        window.openChat = () => {
+            if (!selectedMissionId) {
+                alert("SELECT AN ACTIVE MISSION TO LAUNCH COMMS");
+                return;
+            }
+            document.getElementById('chat-modal').classList.replace('hidden', 'flex');
+            updateChatHistory();
+            if(chatInterval) clearInterval(chatInterval);
+            chatInterval = setInterval(updateChatHistory, 3000);
+        };
+
+        window.closeChat = () => {
+            document.getElementById('chat-modal').classList.replace('flex', 'hidden');
+            if(chatInterval) clearInterval(chatInterval);
+        };
+
+        async function updateChatHistory() {
+            if (!selectedMissionId) return;
+            try {
+                const res = await fetch(`${API_BASE}/mission/chat?booking_id=${selectedMissionId}`);
+                const msgs = await res.json();
+                const win = document.getElementById('chat-messages');
+
+                win.innerHTML = msgs.map(m => `
+                    <div class="msg-bubble ${m.sender === 'provider' ? 'msg-provider' : 'msg-user'}">
+                        ${m.text}
+                        <div class="text-[7px] opacity-40 mt-1">${m.time}</div>
+                    </div>
+                `).join('');
+                win.scrollTop = win.scrollHeight;
+            } catch(e) {}
+        }
+
+        window.sendChatMessage = async () => {
+            const input = document.getElementById('chat-input');
+            const text = input.value.trim();
+            if (!text || !selectedMissionId) return;
+
+            try {
+                await fetch(`${API_BASE}/mission/chat`, {
+                    method: 'POST',
+                    headers: {'Content-Type': 'application/json'},
+                    body: JSON.stringify({ booking_id: selectedMissionId, text: text })
+                });
+                input.value = '';
+                updateChatHistory();
+            } catch(e) {}
+        };
+
+        async function setStatus(id, status) {
+            await fetch(`${window.location.origin}/api/mission/update_status`, {
+                method: 'POST',
+                headers: {'Content-Type': 'application/json'},
+                body: JSON.stringify({ booking_id: id, status: status })
+            });
+            fetchGrid();
+        }
+
+        async function verifyOtp(id, type) {
+            const inputId = type === 'start' ? 'otp-start' : 'otp-end';
+            const otp = document.getElementById(inputId).value;
+            const res = await fetch(`${window.location.origin}/api/mission/verify_otp`, {
+                method: 'POST',
+                headers: {'Content-Type': 'application/json'},
+                body: JSON.stringify({ booking_id: id, type: type, otp: otp })
+            });
+            if(res.ok) fetchGrid();
+            else alert("AUTH_DENIED: INVALID OTP");
+        }
+
+        function startLocalTimer(startTime, durationHrs) {
+            const el = document.getElementById('mission-timer');
+            if(!el) return;
+
+            const hours = parseInt(durationHrs) || 1;
+            const end = new Date(startTime).getTime() + (hours * 60 * 60 * 1000);
+
+            const update = () => {
+                const diff = end - new Date().getTime();
+                if(diff <= 0) { el.innerText = "00:00"; return; }
+
+                const h = Math.floor(diff / (1000 * 60 * 60));
+                const m = Math.floor((diff % (1000 * 60 * 60)) / (1000 * 60));
+                const s = Math.floor((diff % (1000 * 60)) / 1000);
+
+                if (h > 0) {
+                    el.innerText = `${h}:${m < 10 ? '0'+m : m}:${s < 10 ? '0'+s : s}`;
+                } else {
+                    el.innerText = `${m}:${s < 10 ? '0'+s : s}`;
+                }
+            };
+            update();
+            setInterval(update, 1000);
+        }
+
+        function resetMainPanel() {
+            selectedMissionId = null;
+            document.getElementById('config-view').classList.remove('hidden');
+            document.getElementById('mission-control').classList.add('hidden');
+        }
+
+        function syncInterestsUI() {
+            if (!providerData.interests) return;
+            const activeSet = providerData.interests.map(i => i.toLowerCase().trim());
+            document.querySelectorAll('.service-tile').forEach(tile => {
+                if (activeSet.includes(tile.dataset.value)) tile.classList.add('active');
+                tile.onclick = () => tile.classList.toggle('active');
+            });
+        }
+
+        async function updateInterests() {
+            const interests = Array.from(document.querySelectorAll('.service-tile.active')).map(t => t.dataset.value);
+            const btn = document.getElementById('sync-btn');
+            btn.innerText = "SYNCING...";
+            const res = await fetch(`${API_BASE}/provider/update_interests`, {
+                method: 'POST',
+                headers: {'Content-Type': 'application/json'},
+                body: JSON.stringify({ interests: interests })
+            });
+            if((await res.json()).status === 'success') {
+                btn.innerText = "GRID UPDATED";
+                setTimeout(() => { btn.innerText = "Make Changes"; fetchGrid(); }, 1000);
+            }
+        }
+
+        window.openProfileModal = () => document.getElementById('profile-modal').classList.replace('hidden', 'flex');
+        window.closeProfileModal = () => document.getElementById('profile-modal').classList.replace('flex', 'hidden');
+
+        window.onload = initTerminal;
+        setInterval(fetchGrid, 15000);
+    </script>
+</body>
+</html>
